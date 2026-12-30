@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Dashboard - Service Flow</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <nav class="navbar glass-panel">
+        <div class="nav-brand">
+            ServiceFlow <span class="accent-dot"></span>
+        </div>
+        <ul class="nav-links">
+            <li><a class="nav-item active" th:href="@{/user/dashboard}">Dashboard</a></li>
+            <li><a class="nav-item" th:href="@{/user/profile}">My Profile</a></li>
+            <!-- Show Admin link if user has ROLE_ADMIN -->
+            <li sec:authorize="hasRole('ADMIN')">
+                <a class="nav-item" th:href="@{/admin/dashboard}" style="color: var(--secondary);">Admin Portal</a>
+            </li>
+            <li>
+                <span style="color: var(--text-muted); font-size: 0.9rem; margin-right: 0.5rem;" th:text="${'Hello, ' + currentUser.fullName}">Hello User</span>
+            </li>
+            <li><a class="nav-item btn-logout btn" th:href="@{/logout}">Sign Out</a></li>
+        </ul>
+    </nav>
+
+    <!-- Content Container -->
+    <div class="container">
+        
+        <!-- Alerts Block -->
+        <div th:if="${successMsg}" class="alert alert-success" th:text="${successMsg}"></div>
+        <div th:if="${errorMsg}" class="alert alert-error" th:text="${errorMsg}"></div>
+
+        <div class="dashboard-title-bar">
+            <div>
+                <h2>Customer Workspace</h2>
+                <p style="color: var(--text-muted); font-size: 0.95rem; margin-top: 0.25rem;">Submit and track your service requests in real time</p>
+            </div>
+            <div class="glass-panel" style="padding: 0.5rem 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                <span class="pulse-indicator"></span>
+                <span style="font-size: 0.85rem; font-weight: 600; text-transform: uppercase;" th:text="${requests.size() + ' Total Requests'}">0 Total</span>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            
+            <!-- Left Panel: Create Request Form -->
+            <div class="glass-panel" style="padding: 2rem; align-self: start;">
+                <h3 style="margin-bottom: 1.5rem; font-weight: 700; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+                    Submit Request
+                </h3>
+                
+                <form th:action="@{/user/request/new}" th:object="${serviceRequest}" method="post">
+                    
+                    <div class="form-group">
+                        <label class="form-label" for="title">Request Title</label>
+                        <input class="form-control" type="text" id="title" th:field="*{title}" placeholder="Short title describing the issue" required>
+                        <p style="color: var(--accent); font-size: 0.8rem; margin-top: 0.25rem;" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></p>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="category">Category</label>
+                        <select class="form-control" id="category" th:field="*{category}" required>
+                            <option value="IT Support">IT Support & Software</option>
+                            <option value="Hardware">Hardware & Equipment</option>
+                            <option value="Facilities">Facilities & Maintenance</option>
+                            <option value="HR / Billing">HR & Administration</option>
+                            <option value="Other">Other / Miscellaneous</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="priority">Priority Level</label>
+                        <select class="form-control" id="priority" th:field="*{priority}">
+                            <option th:value="${T(com.servicerequest.model.ServiceRequest.Priority).LOW}">Low (Standard inquiry)</option>
+                            <option th:value="${T(com.servicerequest.model.ServiceRequest.Priority).MEDIUM}">Medium (Normal operational)</option>
+                            <option th:value="${T(com.servicerequest.model.ServiceRequest.Priority).HIGH}">High (Impacts work progress)</option>
+                            <option th:value="${T(com.servicerequest.model.ServiceRequest.Priority).CRITICAL}">Critical (Immediate resolution required)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="description">Detailed Description</label>
+                        <textarea class="form-control" id="description" th:field="*{description}" rows="5" placeholder="Provide full details of the request, error messages, or assistance required..." required></textarea>
+                        <p style="color: var(--accent); font-size: 0.8rem; margin-top: 0.25rem;" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></p>
+                    </div>
+
+                    <button class="btn btn-primary btn-block" type="submit" style="margin-top: 1rem;">
+                        Submit Ticket
+                    </button>
+                </form>
+            </div>
+
+            <!-- Right Panel: Requests List -->
+            <div class="glass-panel" style="padding: 2rem;">
+                <h3 style="margin-bottom: 1.5rem; font-weight: 700; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+                    My Service Requests
+                </h3>
+
+                <div th:if="${requests.isEmpty()}" style="text-align: center; padding: 4rem 2rem; color: var(--text-muted);">
+                    <svg style="width: 48px; height: 48px; margin-bottom: 1rem; stroke: var(--text-muted); opacity: 0.5;" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                    </svg>
+                    <p style="font-size: 1.1rem; font-weight: 500;">No requests submitted yet</p>
+                    <p style="font-size: 0.9rem; margin-top: 0.25rem;">Use the form on the left to file your first service ticket.</p>
+                </div>
+
+                <div th:if="${!requests.isEmpty()}" class="table-responsive">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Category</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                                <th>Assigned To</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="req : ${requests}">
+                                <td>
+                                    <strong style="color: #FFF;" th:text="${req.title}">Ticket Title</strong>
+                                    <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem; max-width: 250px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" th:text="${req.description}">Description preview...</div>
+                                    <div th:if="${req.adminNote}" style="font-size: 0.8rem; color: var(--secondary); margin-top: 0.25rem; padding: 0.25rem 0.5rem; background: rgba(16, 185, 129, 0.1); border-left: 2px solid var(--secondary); border-radius: var(--radius-sm);">
+                                        <strong>Update:</strong> <span th:text="${req.adminNote}">Note from admin</span>
+                                    </div>
+                                </td>
+                                <td th:text="${req.category}">Category</td>
+                                <td>
+                                    <span th:class="${'priority-' + #strings.toLowerCase(req.priority)}" th:text="${req.priority}">MEDIUM</span>
+                                </td>
+                                <td>
+                                    <span th:if="${req.status == T(com.servicerequest.model.ServiceRequest.Status).PENDING}" class="badge badge-pending">Pending</span>
+                                    <span th:if="${req.status == T(com.servicerequest.model.ServiceRequest.Status).IN_PROGRESS}" class="badge badge-progress">In Progress</span>
+                                    <span th:if="${req.status == T(com.servicerequest.model.ServiceRequest.Status).RESOLVED}" class="badge badge-resolved">Resolved</span>
+                                </td>
+                                <td th:text="${#temporals.format(req.createdDate, 'yyyy-MM-dd HH:mm')}">Date</td>
+                                <td th:text="${req.assignedTo != null && !req.assignedTo.isEmpty() ? req.assignedTo : 'Unassigned'}" style="font-style: italic;">Assigned Personnel</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script th:src="@{/js/app.js}"></script>
+</body>
+</html>

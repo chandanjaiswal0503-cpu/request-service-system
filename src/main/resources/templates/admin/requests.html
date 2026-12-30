@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Requests - Service Flow Admin</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <nav class="navbar glass-panel">
+        <div class="nav-brand">
+            ServiceFlow Admin <span class="accent-dot"></span>
+        </div>
+        <ul class="nav-links">
+            <li><a class="nav-item" th:href="@{/admin/dashboard}">Overview</a></li>
+            <li><a class="nav-item active" th:href="@{/admin/requests}">Manage Requests</a></li>
+            <li><a class="nav-item" th:href="@{/admin/users}">Manage Users</a></li>
+            <li><a class="nav-item" th:href="@{/user/dashboard}" style="color: var(--primary);">User Mode</a></li>
+            <li><a class="nav-item btn-logout btn" th:href="@{/logout}">Sign Out</a></li>
+        </ul>
+    </nav>
+
+    <!-- Content Container -->
+    <div class="container">
+        
+        <div th:if="${successMsg}" class="alert alert-success" th:text="${successMsg}"></div>
+        <div th:if="${errorMsg}" class="alert alert-error" th:text="${errorMsg}"></div>
+
+        <div class="dashboard-title-bar">
+            <div>
+                <h2>Manage Service Requests</h2>
+                <p style="color: var(--text-muted); font-size: 0.95rem; margin-top: 0.25rem;">Allocate tasks, change statuses, and update administrative notes</p>
+            </div>
+            <div>
+                <a th:href="@{/admin/report}" class="btn btn-secondary">
+                    Export Excel/CSV
+                </a>
+            </div>
+        </div>
+
+        <!-- Filter and Search controls -->
+        <div class="glass-panel filter-bar" style="padding: 1rem 1.5rem;">
+            <div class="filter-group">
+                <label style="font-size: 0.9rem; color: var(--text-muted); font-weight: 500;">Filter by Status:</label>
+                <select class="form-control" id="statusFilter" style="width: 180px; padding-top: 0.4rem; padding-bottom: 0.4rem;">
+                    <option value="" th:selected="${selectedStatus == null}">All Statuses</option>
+                    <option value="pending" th:selected="${selectedStatus == 'pending'}">Pending</option>
+                    <option value="in_progress" th:selected="${selectedStatus == 'in_progress'}">In Progress</option>
+                    <option value="resolved" th:selected="${selectedStatus == 'resolved'}">Resolved</option>
+                </select>
+            </div>
+            <div style="font-size: 0.9rem; color: var(--text-muted);" th:text="${requests.size() + ' requests found'}">
+                0 requests found
+            </div>
+        </div>
+
+        <!-- Main requests listing -->
+        <div class="glass-panel" style="padding: 2rem; margin-top: 1.5rem;">
+            
+            <div th:if="${requests.isEmpty()}" style="text-align: center; padding: 4rem 2rem; color: var(--text-muted);">
+                No service requests matching the criteria.
+            </div>
+
+            <div th:if="${!requests.isEmpty()}" class="table-responsive">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Submitter & Title</th>
+                            <th>Category & Priority</th>
+                            <th>Work Allocation</th>
+                            <th>Workflow Tracking</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="req : ${requests}">
+                            <!-- Submitter & Details -->
+                            <td style="max-width: 320px;">
+                                <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.25rem;">
+                                    Submitted by <strong th:text="${req.userName}">User</strong> (<span th:text="${req.userEmail}">email</span>)
+                                </div>
+                                <strong style="color: #FFF; font-size: 1.05rem;" th:text="${req.title}">Ticket Title</strong>
+                                <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.5rem; line-height: 1.4;" th:text="${req.description}">Description</p>
+                                
+                                <div th:if="${req.adminNote}" style="font-size: 0.85rem; color: var(--secondary); margin-top: 0.5rem; padding: 0.5rem; background: rgba(16, 185, 129, 0.08); border-left: 2px solid var(--secondary); border-radius: var(--radius-sm);">
+                                    <strong>Admin Note:</strong> <span th:text="${req.adminNote}">Note details</span>
+                                </div>
+                            </td>
+
+                            <!-- Category & Priority -->
+                            <td>
+                                <div style="margin-bottom: 0.5rem;">
+                                    <span style="font-size: 0.85rem; color: var(--text-muted);">Category:</span><br/>
+                                    <span th:text="${req.category}">IT Support</span>
+                                </div>
+                                <div>
+                                    <span style="font-size: 0.85rem; color: var(--text-muted);">Priority:</span><br/>
+                                    <span th:class="${'badge priority-' + #strings.toLowerCase(req.priority)}" th:text="${req.priority}">MEDIUM</span>
+                                </div>
+                            </td>
+
+                            <!-- Work Allocation (Assign Personnel) -->
+                            <td>
+                                <form th:action="@{/admin/request/assign}" method="post" style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                    <input type="hidden" name="requestId" th:value="${req.id}">
+                                    
+                                    <select class="form-control" name="assignedTo" style="font-size: 0.85rem; padding: 0.5rem;" required>
+                                        <option value="" disabled th:selected="${req.assignedTo == null}">Select Staff</option>
+                                        <!-- Populate from system users -->
+                                        <option th:each="staff : ${staffUsers}" 
+                                                th:value="${staff.fullName}" 
+                                                th:text="${staff.fullName + ' (' + staff.department + ')'}"
+                                                th:selected="${req.assignedTo == staff.fullName}">
+                                            Staff Name
+                                        </option>
+                                    </select>
+                                    <button type="submit" class="btn btn-secondary" style="font-size: 0.8rem; padding: 0.4rem 0.8rem;">
+                                        Assign Task
+                                    </button>
+                                </form>
+                                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem;">
+                                    Current Assignee: <strong th:text="${req.assignedTo != null ? req.assignedTo : 'None'}" style="color: #FFF;">None</strong>
+                                </div>
+                            </td>
+
+                            <!-- Workflow Status Tracker -->
+                            <td>
+                                <form th:action="@{/admin/request/status}" method="post" style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                    <input type="hidden" name="requestId" th:value="${req.id}">
+                                    
+                                    <select class="form-control" name="status" style="font-size: 0.85rem; padding: 0.5rem;" required>
+                                        <option th:value="${T(com.servicerequest.model.ServiceRequest.Status).PENDING}" 
+                                                th:selected="${req.status == T(com.servicerequest.model.ServiceRequest.Status).PENDING}">Pending Review</option>
+                                        <option th:value="${T(com.servicerequest.model.ServiceRequest.Status).IN_PROGRESS}" 
+                                                th:selected="${req.status == T(com.servicerequest.model.ServiceRequest.Status).IN_PROGRESS}">In Progress</option>
+                                        <option th:value="${T(com.servicerequest.model.ServiceRequest.Status).RESOLVED}" 
+                                                th:selected="${req.status == T(com.servicerequest.model.ServiceRequest.Status).RESOLVED}">Resolved</option>
+                                    </select>
+
+                                    <!-- Admin Note Box -->
+                                    <input class="form-control" type="text" name="adminNote" placeholder="Add resolution note..." style="font-size: 0.8rem; padding: 0.4rem 0.6rem;">
+
+                                    <button type="submit" class="btn btn-primary" style="font-size: 0.8rem; padding: 0.4rem 0.8rem;">
+                                        Update Status
+                                    </button>
+                                </form>
+                                
+                                <div style="margin-top: 0.5rem;">
+                                    <span th:if="${req.status == T(com.servicerequest.model.ServiceRequest.Status).PENDING}" class="badge badge-pending">Pending</span>
+                                    <span th:if="${req.status == T(com.servicerequest.model.ServiceRequest.Status).IN_PROGRESS}" class="badge badge-progress">In Progress</span>
+                                    <span th:if="${req.status == T(com.servicerequest.model.ServiceRequest.Status).RESOLVED}" class="badge badge-resolved">Resolved</span>
+                                </div>
+                            </td>
+
+                            <!-- Extra actions like Delete -->
+                            <td>
+                                <form th:action="@{/admin/request/delete}" method="post">
+                                    <input type="hidden" name="requestId" th:value="${req.id}">
+                                    <button type="submit" class="btn btn-logout" style="font-size: 0.8rem; padding: 0.4rem 0.8rem;">
+                                        Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script th:src="@{/js/app.js}"></script>
+</body>
+</html>

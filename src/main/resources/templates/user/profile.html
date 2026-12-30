@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile - Service Flow</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <nav class="navbar glass-panel">
+        <div class="nav-brand">
+            ServiceFlow <span class="accent-dot"></span>
+        </div>
+        <ul class="nav-links">
+            <li><a class="nav-item" th:href="@{/user/dashboard}">Dashboard</a></li>
+            <li><a class="nav-item active" th:href="@{/user/profile}">My Profile</a></li>
+            <li sec:authorize="hasRole('ADMIN')">
+                <a class="nav-item" th:href="@{/admin/dashboard}" style="color: var(--secondary);">Admin Portal</a>
+            </li>
+            <li><a class="nav-item btn-logout btn" th:href="@{/logout}">Sign Out</a></li>
+        </ul>
+    </nav>
+
+    <!-- Content Container -->
+    <div class="container">
+        
+        <div th:if="${successMsg}" class="alert alert-success" th:text="${successMsg}"></div>
+        <div th:if="${errorMsg}" class="alert alert-error" th:text="${errorMsg}"></div>
+
+        <div class="glass-panel profile-card">
+            
+            <div class="profile-avatar" th:text="${#strings.substring(user.fullName, 0, 1).toUpperCase()}">
+                U
+            </div>
+
+            <h2 style="text-align: center; margin-bottom: 0.5rem;" th:text="${user.fullName}">User Full Name</h2>
+            <p style="text-align: center; color: var(--text-muted); margin-bottom: 2rem;" th:text="${'@' + user.username + ' • ' + (user.roles[0] == 'ROLE_ADMIN' ? 'Administrator' : 'Customer')}">Role details</p>
+
+            <form th:action="@{/user/profile/update}" th:object="${user}" method="post">
+                
+                <div class="form-group">
+                    <label class="form-label" for="fullName">Full Name</label>
+                    <input class="form-control" type="text" id="fullName" th:field="*{fullName}" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="email">Email Address</label>
+                    <input class="form-control" type="email" id="email" th:field="*{email}" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="department">Department</label>
+                        <input class="form-control" type="text" id="department" th:field="*{department}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="phone">Phone Number</label>
+                        <input class="form-control" type="text" id="phone" th:field="*{phone}">
+                    </div>
+                </div>
+
+                <div style="margin-top: 2rem; display: flex; gap: 1rem;">
+                    <a th:href="@{/user/dashboard}" class="btn btn-secondary" style="flex: 1;">Cancel</a>
+                    <button class="btn btn-primary" type="submit" style="flex: 2;">Save Changes</button>
+                </div>
+
+            </form>
+        </div>
+
+    </div>
+
+    <script th:src="@{/js/app.js}"></script>
+</body>
+</html>

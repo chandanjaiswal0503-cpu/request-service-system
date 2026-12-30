@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Service Request System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="auth-wrapper">
+
+    <div class="glass-panel auth-card">
+        <div class="auth-header">
+            <div class="nav-brand" style="justify-content: center; margin-bottom: 1rem;">
+                ServiceFlow <span class="accent-dot"></span>
+            </div>
+            <h1>Create Account</h1>
+            <p>Sign up to track and submit service requests</p>
+        </div>
+
+        <!-- Custom Registration Validation Failures -->
+        <div th:if="${registrationError}" class="alert alert-error" th:text="${registrationError}">
+            Error details.
+        </div>
+
+        <form th:action="@{/register}" th:object="${user}" method="post">
+            
+            <div class="form-group">
+                <label class="form-label" for="fullName">Full Name</label>
+                <input class="form-control" type="text" id="fullName" th:field="*{fullName}" placeholder="E.g. John Doe" required>
+                <p style="color: var(--accent); font-size: 0.8rem; margin-top: 0.25rem;" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></p>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="email">Email Address</label>
+                <input class="form-control" type="email" id="email" th:field="*{email}" placeholder="E.g. john@domain.com" required>
+                <p style="color: var(--accent); font-size: 0.8rem; margin-top: 0.25rem;" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="username">Username</label>
+                <input class="form-control" type="text" id="username" th:field="*{username}" placeholder="Choose a username" required>
+                <p style="color: var(--accent); font-size: 0.8rem; margin-top: 0.25rem;" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></p>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="password">Password</label>
+                <input class="form-control" type="password" id="password" th:field="*{password}" placeholder="Create password" required>
+                <p style="color: var(--accent); font-size: 0.8rem; margin-top: 0.25rem;" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></p>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="department">Department</label>
+                    <input class="form-control" type="text" id="department" th:field="*{department}" placeholder="E.g. Finance">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="phone">Phone Number</label>
+                    <input class="form-control" type="text" id="phone" th:field="*{phone}" placeholder="+1...">
+                </div>
+            </div>
+
+            <button class="btn btn-primary btn-block" type="submit" style="margin-top: 1rem;">
+                Create Account
+            </button>
+        </form>
+
+        <div style="text-align: center; margin-top: 1.5rem; font-size: 0.9rem; color: var(--text-muted);">
+            Already have an account? 
+            <a th:href="@{/login}" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Sign In</a>
+        </div>
+    </div>
+
+    <script th:src="@{/js/app.js}"></script>
+</body>
+</html>

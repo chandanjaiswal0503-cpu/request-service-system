@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiceDesk Pro — User Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        /* Sidebar styles matching the specification */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 260px;
+            height: 100vh;
+            background: linear-gradient(180deg, #111827 0%, #070a13 100%);
+            border-right: 1px solid var(--border-color);
+            padding: 2rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+        }
+
+        .sidebar-brand {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff 0%, var(--primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 2.5rem;
+            text-align: center;
+        }
+
+        .sidebar-user {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-bottom: 2rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            text-align: center;
+        }
+
+        .user-avatar-circle {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 0.75rem;
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .user-name {
+            font-weight: 600;
+            font-size: 1rem;
+            color: var(--text-primary);
+        }
+
+        .user-role-badge {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            list-style: none;
+            flex: 1;
+        }
+
+        .nav-item-link {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.75rem 1rem;
+            color: var(--text-muted);
+            border-radius: var(--radius-md);
+            font-weight: 500;
+            transition: var(--transition-smooth);
+            cursor: pointer;
+        }
+
+        .nav-item-link:hover, .nav-item-link.active {
+            color: var(--text-primary);
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .nav-item-link.logout-link {
+            color: var(--accent);
+        }
+
+        .nav-item-link.logout-link:hover {
+            background: rgba(244, 63, 94, 0.1);
+            border-color: rgba(244, 63, 94, 0.2);
+        }
+
+        .main-content {
+            margin-left: 260px;
+            padding: 2.5rem;
+            min-height: 100vh;
+        }
+
+        .dashboard-section {
+            display: none;
+        }
+
+        .dashboard-section.active {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+
+        /* Modal custom layout */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+        }
+
+        .modal-box {
+            width: 100%;
+            max-width: 500px;
+            margin: 1.5rem;
+            padding: 2.5rem;
+            transform: scale(0.9);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal-overlay.active .modal-box {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .modal-close-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+
+        .modal-close-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .detail-row {
+            margin-bottom: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .detail-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .detail-value {
+            font-size: 1rem;
+            color: var(--text-primary);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Floating Background Orbs -->
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">ServiceDesk Pro</div>
+        <div class="sidebar-user">
+            <div class="user-avatar-circle" id="user-avatar">..</div>
+            <div class="user-name" id="user-display-name">Loading...</div>
+            <div class="user-role-badge">Customer</div>
+        </div>
+        <nav class="sidebar-nav">
+            <a class="nav-item-link active" data-section="section-dashboard">
+                <span>📊</span> Dashboard
+            </a>
+            <a class="nav-item-link" id="nav-new-request-trigger">
+                <span>➕</span> New Request
+            </a>
+            <a class="nav-item-link" data-section="section-profile">
+                <span>👤</span> My Profile
+            </a>
+            <a class="nav-item-link logout-link" id="logout-btn" style="margin-top: auto;">
+                <span>🚪</span> Logout
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+        
+        <!-- SECTION: DASHBOARD -->
+        <section id="section-dashboard" class="dashboard-section active">
+            <div class="dashboard-title-bar">
+                <h2>My Dashboard</h2>
+                <button class="btn btn-primary" id="dashboard-new-request-btn">New Service Request</button>
+            </div>
+
+            <!-- Stats Row -->
+            <div class="stats-row">
+                <div class="stat-card glass-panel" style="border-left: 4px solid var(--primary);">
+                    <div class="stat-label">Total Requests</div>
+                    <div class="stat-val" id="stat-total">0</div>
+                </div>
+                <div class="stat-card glass-panel" style="border-left: 4px solid #f59e0b;">
+                    <div class="stat-label">Pending</div>
+                    <div class="stat-val" id="stat-pending">0</div>
+                </div>
+                <div class="stat-card glass-panel" style="border-left: 4px solid #3b82f6;">
+                    <div class="stat-label">In Progress</div>
+                    <div class="stat-val" id="stat-progress">0</div>
+                </div>
+                <div class="stat-card glass-panel" style="border-left: 4px solid #10b981;">
+                    <div class="stat-label">Resolved</div>
+                    <div class="stat-val" id="stat-resolved">0</div>
+                </div>
+            </div>
+
+            <!-- Data Panel -->
+            <div class="glass-panel" style="padding: 2rem;">
+                <h3 style="margin-bottom: 1.5rem; font-weight: 700;">My Support Tickets</h3>
+                
+                <div class="table-responsive">
+                    <table class="custom-table" id="requests-table">
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Category</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Submitted</th>
+                                <th>Assigned To</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Loaded dynamically -->
+                            <tr>
+                                <td colspan="7" style="text-align: center; color: var(--text-muted);">Loading requests...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: PROFILE -->
+        <section id="section-profile" class="dashboard-section">
+            <div class="dashboard-title-bar">
+                <h2>My Profile</h2>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr; gap: 2rem; max-width: 800px; margin: 0 auto;">
+                <!-- Profile Settings Card -->
+                <div class="glass-panel" style="padding: 2.5rem;">
+                    <h3 style="margin-bottom: 1.5rem; font-weight: 700;">Profile Settings</h3>
+                    <form id="profile-form">
+                        <div class="form-group">
+                            <label class="form-label" for="profile-name">Full Name</label>
+                            <input type="text" id="profile-name" class="form-control" required>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="profile-email">Email Address</label>
+                                <input type="email" id="profile-email" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="profile-phone">Phone Number</label>
+                                <input type="text" id="profile-phone" class="form-control">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="profile-dept">Department / Division</label>
+                            <input type="text" id="profile-dept" class="form-control">
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="margin-top: 1rem;">Save Changes</button>
+                    </form>
+                </div>
+
+                <!-- Password Change Card -->
+                <div class="glass-panel" style="padding: 2.5rem;">
+                    <h3 style="margin-bottom: 1.5rem; font-weight: 700;">Change Password</h3>
+                    <form id="password-form">
+                        <div class="form-group">
+                            <label class="form-label" for="password-old">Current Password</label>
+                            <input type="password" id="password-old" class="form-control" required>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="password-new">New Password</label>
+                                <input type="password" id="password-new" class="form-control" required minlength="6">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="password-confirm">Confirm Password</label>
+                                <input type="password" id="password-confirm" class="form-control" required minlength="6">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-secondary" style="margin-top: 1rem;">Update Password</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL: NEW SERVICE REQUEST -->
+    <div class="modal-overlay" id="new-request-modal">
+        <div class="modal-box glass-panel">
+            <div class="modal-header">
+                <div class="modal-title">Log New Service Request</div>
+                <button class="modal-close-btn" onclick="closeModal('new-request-modal')">&times;</button>
+            </div>
+            <form id="new-request-form">
+                <div class="form-group">
+                    <label class="form-label" for="req-title">Request Title</label>
+                    <input type="text" id="req-title" class="form-control" placeholder="e.g. Printer not printing" required minlength="5" maxlength="150">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="req-category">Category</label>
+                        <select id="req-category" class="form-control" required>
+                            <option value="IT Support">IT Support</option>
+                            <option value="Maintenance">Maintenance</option>
+                            <option value="HR Services">HR Services</option>
+                            <option value="Finance & Accounts">Finance & Accounts</option>
+                            <option value="General Facility">General Facility</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="req-priority">Priority</label>
+                        <select id="req-priority" class="form-control" required>
+                            <option value="LOW">Low</option>
+                            <option value="MEDIUM" selected>Medium</option>
+                            <option value="HIGH">High</option>
+                            <option value="CRITICAL">Critical</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="req-desc">Detailed Description</label>
+                    <textarea id="req-desc" class="form-control" rows="4" placeholder="Explain the problem in detail so the technician knows what is wrong..." required minlength="10"></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 2rem;">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('new-request-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Submit Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: REQUEST DETAILS -->
+    <div class="modal-overlay" id="details-modal">
+        <div class="modal-box glass-panel" style="max-width: 600px;">
+            <div class="modal-header">
+                <div class="modal-title">Service Request Details</div>
+                <button class="modal-close-btn" onclick="closeModal('details-modal')">&times;</button>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+                <div class="detail-row" style="grid-column: span 2;">
+                    <span class="detail-label">Title</span>
+                    <span class="detail-value" id="detail-title" style="font-weight: 600; font-size: 1.1rem;">-</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Category</span>
+                    <span class="detail-value" id="detail-category">-</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Priority</span>
+                    <span class="detail-value" id="detail-priority">-</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Status</span>
+                    <span class="detail-value" id="detail-status">-</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Submitted On</span>
+                    <span class="detail-value" id="detail-date">-</span>
+                </div>
+                <div class="detail-row" style="grid-column: span 2;">
+                    <span class="detail-label">Description</span>
+                    <span class="detail-value" id="detail-desc" style="white-space: pre-wrap; background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 6px;">-</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Assigned Technician</span>
+                    <span class="detail-value" id="detail-assignee">-</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Last Updated</span>
+                    <span class="detail-value" id="detail-updated">-</span>
+                </div>
+                <div class="detail-row" style="grid-column: span 2; display: none;" id="detail-admin-note-container">
+                    <span class="detail-label">Resolution / Admin Note</span>
+                    <span class="detail-value" id="detail-admin-note" style="color: var(--secondary); background: rgba(16, 185, 129, 0.05); border: 1px dashed rgba(16, 185, 129, 0.2); padding: 1rem; border-radius: 6px;">-</span>
+                </div>
+            </div>
+            <div style="display: flex; justify-content: flex-end; margin-top: 2rem;">
+                <button type="button" class="btn btn-primary" onclick="closeModal('details-modal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/common.js"></script>
+    <script src="js/user.js"></script>
+</body>
+</html>
